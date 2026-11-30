@@ -8,7 +8,4 @@ toc: false
   * [Ejercicio 2: Instalación y configuración de un servidor DNS esclavo](ejercicio2/)
   * [Ejercicio 3: Delegación de subdominios con bind9](ejercicio3/)
   * [Ejercicio 4: Vistas en bind](ejercicio4/)
-
-<!--
-  * [Práctica: Protocolo DNS](practica/)
--->
+* [Práctica: Protocolo DNS](practica/)
