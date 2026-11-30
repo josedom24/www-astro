@@ -88,3 +88,8 @@ view externa {
 * Desde **la propia instancia** (red interna) consulta `dig @127.0.0.1 www.example.org` y `dig @IP_FIJA -x IP_FIJA`. ¿Qué IP devuelve ahora? ¿Por qué es distinta?
 * Comprueba que las dos vistas siguen resolviendo nombres de Internet, por ejemplo `dig @IP_FLOTANTE www.debian.org`.
 :::
+
+
+:::tip[Importante]
+* Realiza el ejercicio que te va a proponer el profesor.
+:::
