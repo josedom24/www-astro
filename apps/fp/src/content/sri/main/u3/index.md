@@ -9,7 +9,4 @@ toc: false
   * [Ejercicio 3: Delegación de subdominios con bind9](ejercicio3/)
   * [Ejercicio 4: Vistas en bind](ejercicio4/)
 * [DNSSEC](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/sri/dnssec.pdf)
-
-<!--
-  * [Práctica: Protocolo DNS](practica/)
--->
+* [Práctica: Protocolo DNS](practica/)
