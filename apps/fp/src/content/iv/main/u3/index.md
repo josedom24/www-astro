@@ -11,8 +11,3 @@ toc: false
   * [Ejercicio 5: Red aislada y router Linux en OpenStack](ejercicio5/)
   * [Ejercicio 6: DNS en OpenStack (Designate)](ejercicio6/)
 * [Practica: Escenario en OpenStack](practica/)
-
-
-
-
--->
