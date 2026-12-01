@@ -19,7 +19,7 @@ Esta es la tercera entrada de una serie de cuatro sobre Incus y openLAB.
 Las redes que gestiona Incus son, casi siempre, de tipo **`bridge`**: un **puente** de Linux en el anfitrión, que funciona como un conmutador (*switch*) virtual. Cada instancia conectada a la red tiene una tarjeta enchufada a ese puente. A partir de ahí, Incus puede añadirle a la red tres servicios, y cada uno se activa o se quita con una opción:
 
 - una **dirección IP del anfitrión** en el puente (`ipv4.address`), con la que el anfitrión está también en la red;
-- **DHCP y DNS** para las instancias (`ipv4.dhcp`), que da un programa llamado dnsmasq;
+- **DHCP y DNS** para las instancias (`ipv4.dhcp`): estos dos servicios los ofrece la aplicación dnsmasq;
 - **salida a internet** con NAT (`ipv4.nat`).
 
 Con esas tres opciones se construyen las tres clases de red que tiene openLAB. Vamos a verlas de la más sencilla a la más completa, pero antes repasamos la red que ya conocemos.
