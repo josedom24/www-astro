@@ -5,11 +5,9 @@ title: "Actividad: Introducción a Kubernetes"
 Esta actividad está pensada para que vayas estudiando Kubernetes por tu cuenta. Está dividida en cuatro bloques. En cada uno tienes que:
 
 1. **Leer** las presentaciones indicadas.
-2. **Responder** a las preguntas de comprensión de cada presentación. Son preguntas abiertas: responde con tus propias palabras, no copies frases de las diapositivas.
+2. **Responder** a las preguntas de comprensión de cada presentación. Son preguntas abiertas: responde con tus propias palabras, no copies frases de las diapositivas ni uses la IA para generar la respuesta.
 3. **Realizar** el ejercicio del bloque.
 4. **Entregar** las comprobaciones que se piden al final del ejercicio.
-
-Las respuestas y las comprobaciones se entregan en los comentarios de la tarea de Redmine, igual que en las demás prácticas. Numera cada respuesta con el número de la pregunta y adjunta las capturas como imágenes. Las salidas de la terminal pégalas como texto, en bloques de código.
 
 Para que cada entrega sea distinta, los recursos que crees en los ejercicios deben llevar **tu nombre** (por ejemplo `pod-<nombre>`), y las capturas deben mostrar tu terminal y, en el navegador, la dirección de acceso.
 
