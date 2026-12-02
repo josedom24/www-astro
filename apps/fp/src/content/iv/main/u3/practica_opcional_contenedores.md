@@ -12,9 +12,9 @@ Antes de empezar, lee con atención el artículo [Contenedores en instancias de 
 
 ## La instancia
 
-Crea con **OSC** una instancia nueva, **independiente del escenario de la práctica** (no la conectes a `Red_DMZ` ni a `Red_Intra`):
+Crea con **OSC** una instancia nueva, **independiente del escenario de la práctica**:
 
-* Debian 13, con un sabor `m1`, conectada a `Red_Proyecto`, con una **IP flotante** y con tu clave SSH.
+* Debian 13, con un sabor `m1`, conectada a la **red por defecto de tu proyecto**, con una **IP flotante** y con tu clave SSH.
 * Con un grupo de seguridad que permita SSH, ICMP y HTTP (puerto 80) desde cualquier origen.
 * Instala en ella **LXC** y **Docker**, como hiciste en la práctica de LXC - Docker.
 
@@ -24,10 +24,10 @@ Elimina esta instancia (y su IP flotante) cuando termines la práctica.
 
 * Comprueba la MTU de la interfaz de la instancia y la de la red de OpenStack (`openstack network show`).
 * Comprueba la MTU de `docker0`, de `lxcbr0` y de las interfaces de un contenedor LXC y de un contenedor Docker de prueba.
-* Demuestra el problema: con **`ping -M do -s <tamaño>`** averigua el tamaño máximo de paquete que cruza la red de OpenStack sin fragmentarse, y busca una prueba, desde dentro de un contenedor, en la que se vea cómo falla (por ejemplo, una conexión que se queda colgada al transferir datos, aunque `ping` funcione).
+* Demuestra el problema: con **`ping -M do -s <tamaño>`** averigua el tamaño máximo de paquete que cruza la red de OpenStack sin fragmentarse, y prueba, desde dentro de un contenedor LXC y de un contenedor Docker, el trabajo con **`apt`** (`apt update`, `apt install`): es una de las pruebas que suelen fallar cuando la MTU no está bien configurada (la conexión se queda colgada o la descarga no termina), aunque `ping` funcione.
 
 :::note[Si el problema no se manifiesta]
-Según la versión y la configuración, el fallo puede no aparecer en todos los casos (por ejemplo, si la negociación de la MTU del camino funciona). Si no consigues reproducirlo, **explica por qué** y demuestra con `ping -M do` que los paquetes de 1500 bytes no pasan.
+Según la versión y la configuración, el fallo puede no aparecer en todos los casos. Si no consigues reproducirlo con `apt`, **explica por qué** y demuestra con `ping -M do` que los paquetes de 1500 bytes no pasan.
 :::
 
 ## Solucionar la MTU
@@ -37,7 +37,7 @@ Configura la MTU correcta (**1442**) en todos los sitios donde haga falta, de fo
 * En **LXC**: el puente `lxcbr0` y las interfaces de los contenedores, tanto los que ya existen como los que crees después.
 * En **Docker**: la red por defecto (`docker0`) y las redes que crees tú.
 
-Investigar cómo se hace cada cosa forma parte de la práctica. Comprueba el resultado con la MTU de las interfaces y repitiendo la prueba que fallaba.
+Investigar cómo se hace cada cosa forma parte de la práctica. Comprueba el resultado con la MTU de las interfaces y repitiendo el trabajo con `apt` en los contenedores.
 
 ## El escenario: proxy inverso en LXC + aplicación en Docker
 
@@ -53,7 +53,7 @@ Responde con tus palabras y apoyándote en tus salidas:
 
 1. ¿Qué es la MTU? ¿Por qué la MTU de nuestra red de OpenStack es 1442 y no 1500?
 2. ¿Por qué un contenedor LXC o Docker no hereda la MTU de la instancia? ¿Qué interfaces intervienen en el camino de un paquete desde el contenedor hasta Internet?
-3. ¿Qué síntomas produce una MTU mal configurada? ¿Por qué `ping` con paquetes pequeños funciona y una transferencia grande no?
+3. ¿Qué síntomas produce una MTU mal configurada? ¿Por qué `ping` con paquetes pequeños funciona y `apt` (una transferencia grande) se queda colgado?
 4. ¿Qué diferencias hay entre configurar la MTU en LXC y en Docker? ¿Qué es permanente y qué no?
 5. ¿Por qué se publica el puerto de la aplicación solo en la dirección de `lxcbr0` y no en todas las interfaces? ¿Qué ventaja tiene poner un proxy inverso delante?
 6. Describe el camino completo de una petición desde tu equipo hasta la aplicación, indicando por cada salto qué dirección y qué puerto tiene.
@@ -61,7 +61,7 @@ Responde con tus palabras y apoyándote en tus salidas:
 :::tip[Entrega]
 1. La instancia creada: instrucciones con OSC, IP flotante y grupo de seguridad.
 2. Las MTU de la instancia, la red de OpenStack, `docker0`, `lxcbr0` y los contenedores antes de arreglar nada, y la prueba con `ping -M do`.
-3. La prueba del problema (o la explicación de por qué no se manifiesta).
+3. La prueba del problema con `apt` en un contenedor LXC y en uno Docker (o la explicación de por qué no se manifiesta).
 4. La configuración permanente de la MTU en LXC y en Docker, y la comprobación posterior.
 5. El comando de Docker (o fichero) que despliega la aplicación, y la configuración del contenedor LXC (IP fija, arranque automático).
 6. La configuración del proxy inverso y la regla de DNAT permanente.
@@ -74,7 +74,7 @@ Responde con tus palabras y apoyándote en tus salidas:
 Además, graba un **vídeo de 2 a 4 minutos** con **narración en voz** donde demuestres el escenario funcionando.
 
 :::tip[Qué debe mostrar el vídeo]
-1. El problema de la MTU y cómo lo has resuelto: las MTU de las interfaces implicadas y la prueba antes y después.
+1. El problema de la MTU y cómo lo has resuelto: las MTU de las interfaces implicadas y el trabajo con `apt` en los contenedores antes y después.
 2. El escenario en marcha: la aplicación en Docker, el contenedor LXC con el proxy inverso y el acceso desde el exterior por la IP flotante.
 3. La explicación del camino de una petición, de tu equipo a la aplicación.
 :::
