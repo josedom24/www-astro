@@ -15,9 +15,9 @@ Los nombres de las máquinas son los que hemos elegido en clase: `inferno` (rout
 | Máquina | Sistema | Red | IP | Papel |
 |:--|:--|:--|:--|:--|
 | `inferno` | Debian 13, sobre un volumen de 15 GB | `Red_Proyecto`, `Red_DMZ` y `Red_Intra` | `Red_DMZ`: `192.168.0.1`<br>`Red_Intra`: `172.16.0.1` | Router, SNAT, DNAT y cortafuegos. Tiene la IP flotante |
-| `mirage` | Debian 13 | `Red_DMZ` | `192.168.0.2` | Servidor DNS (se instala en SRI) |
+| `mirage` | Debian 13, sobre un volumen de 10 GB | `Red_DMZ` | `192.168.0.2` | Servidor DNS (se instala en SRI) |
 | `nuke` | Rocky Linux 9, sobre un volumen de 15 GB | `Red_DMZ` | `192.168.0.3` | Servidor web (`httpd`) |
-| `dust2` | Ubuntu 24.04 | `Red_Intra` | `172.16.0.200` | Servidor de base de datos (MariaDB) |
+| `dust2` | Ubuntu 24.04, sobre un volumen de 10 GB | `Red_Intra` | `172.16.0.200` | Servidor de base de datos (MariaDB) |
 
 La dirección `192.168.0.4` queda **reservada** para el servidor de correo, que añadirás en SRI.
 
@@ -55,12 +55,14 @@ En **Ejemplos…** tienes uno llamado **«Teclado en español y caché de paquet
 
 *Después del ejercicio 3.*
 
-Crea los dos volúmenes arrancables de 15 GB a partir de imágenes:
+Todas las instancias del escenario arrancan desde un volumen. Crea los cuatro volúmenes arrancables a partir de imágenes:
 
-* Uno con **Debian 13**, para `inferno`.
-* Uno con **Rocky Linux 9**, para `nuke`.
+* **Debian 13**, de 15 GB, para `inferno`.
+* **Debian 13**, de 10 GB, para `mirage`.
+* **Rocky Linux 9**, de 15 GB, para `nuke`.
+* **Ubuntu 24.04**, de 10 GB, para `dust2`.
 
-`mirage` y `dust2` no usan volumen: se crean con un sabor `m1`. Las instancias con volumen usan un sabor `vol.medium`.
+Las instancias con volumen usan un sabor `vol`: `vol.medium` para `inferno` y `nuke`, y `vol.normal` para `mirage` y `dust2`.
 
 :::tip[Entrega]
 1. Las instrucciones para crear los volúmenes.
@@ -106,7 +108,12 @@ Crea la instancia `inferno` sobre el volumen de Debian, con tu plantilla de clou
 * `Red_DMZ`: `192.168.0.1`.
 * `Red_Intra`: `172.16.0.1`.
 
-Asóciale una **IP flotante**. Desactiva la **seguridad de los puertos** (y los grupos de seguridad) en sus tres puertos.
+Asóciale una **IP flotante**. Configura sus puertos como en el ejercicio 5:
+
+* En los puertos de `Red_DMZ` y `Red_Intra`, permite cualquier dirección de origen (`--allowed-address`) y asígnales un grupo de seguridad que permita todo el tráfico que viene de su red (`192.168.0.0/24` y `172.16.0.0/16`).
+* El puerto de `Red_Proyecto` no necesita cambios: solo un grupo de seguridad que permita el acceso por SSH y el ICMP.
+
+El cortafuegos que filtra el tráfico entre las redes es el de `inferno`, que configurarás en esta fase y en la fase 6.
 
 ### Configuración del router
 
@@ -147,7 +154,7 @@ Como las redes no tienen DHCP, las instancias necesitan el **config drive**, y c
 
 ### `mirage`
 
-* Debian 13, con un sabor `m1` y el grupo `sg_dns`, conectada a `Red_DMZ` con la dirección `192.168.0.2`.
+* Debian 13 sobre su volumen de la fase 2, con un sabor `vol.normal` y el grupo `sg_dns`, conectada a `Red_DMZ` con la dirección `192.168.0.2`.
 * Por ahora solo la dejas preparada: el servidor DNS (bind9) lo instalarás en SRI.
 
 ### `nuke`
@@ -158,7 +165,7 @@ Como las redes no tienen DHCP, las instancias necesitan el **config drive**, y c
 
 ### `dust2`
 
-* Ubuntu 24.04, con un sabor `m1` y el grupo `sg_bd`, conectada a `Red_Intra` con la dirección `172.16.0.200`.
+* Ubuntu 24.04 sobre su volumen de la fase 2, con un sabor `vol.normal` y el grupo `sg_bd`, conectada a `Red_Intra` con la dirección `172.16.0.200`.
 * Instala MariaDB, que debe escuchar solo en su dirección de `Red_Intra`.
 * Crea una base de datos y un usuario al que se le permita conectar desde la red `192.168.0.0/24`.
 
@@ -202,7 +209,7 @@ Para comprobarlo, instala el cliente de MariaDB en `mirage` y conecta con la bas
 
 Este escenario es la base de las prácticas de SRI, así que déjalo preparado:
 
-* Crea una **instantánea** de los dos volúmenes (`inferno` y `nuke`) y de las instancias `mirage` y `dust2`. Es tu punto de restauración.
+* Crea una **instantánea** de los cuatro volúmenes. Es tu punto de restauración.
 * Anota en una tabla los nombres, las direcciones y los sistemas de las cuatro máquinas, y la dirección `192.168.0.4` reservada para el correo.
 
 :::tip[Entrega]
