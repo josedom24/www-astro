@@ -97,20 +97,20 @@ ssh -J debian@<IP flotante de maquina_router> debian@192.168.10.100
 
 ## La seguridad de los puertos
 
-Aunque el router está bien configurado, `maquina2` sigue sin salida. El motivo está en OpenStack: cada puerto tiene un **cortafuegos** con dos capas, y `maquina_router` choca con las dos en su puerto de `red2` (`port_red2`, la interfaz `192.168.10.1`, que no es el puerto de `maquina2`).
+Aunque el router está bien configurado, `maquina2` sigue sin salida. El motivo está en el **cortafuegos que OpenStack pone en cada puerto** de una instancia.
 
-Sigamos un paquete de `maquina2` hacia Internet:
+El cortafuegos del puerto de `maquina_router` conectado a `red2` (`port_red2`, la interfaz `192.168.10.1`) hay que configurarlo de forma adecuada, porque por ese puerto pasa tráfico que no es del propio router: los paquetes de `maquina2` que van a Internet y sus respuestas. Por defecto, ese cortafuegos tiene dos restricciones que bloquean ese tráfico:
 
-1. `maquina2` lo envía a la puerta de enlace, `192.168.10.1`. Entra en `maquina_router` por `port_red2`.
-2. El router hace SNAT y lo envía por `port_red1`. Sale con la IP de ese puerto (`192.168.0.254`).
-3. La respuesta vuelve por `port_red1`, el router deshace el SNAT y la reenvía a `maquina2` **por `port_red2`**.
+* **Tráfico que entra en la instancia**: solo se permite el que autorizan las reglas de los **grupos de seguridad** del puerto. Un paquete de `maquina2` con destino final una IP de Internet no está autorizado.
+* **Tráfico que sale de la instancia**: solo se permite si su dirección de origen es la IP y la MAC del puerto. Es la protección contra la suplantación de direcciones (*anti-spoofing*). Una respuesta de Internet reenviada a `maquina2` tiene como origen una IP de Internet, no la del puerto.
 
-En `port_red2` actúan las dos capas, una por cada sentido:
+Veámoslo con un paquete de `maquina2` hacia Internet:
 
-* **Entrada (grupos de seguridad)**: solo deja entrar lo que permiten las reglas de los grupos de seguridad del puerto. En el paso 1 el paquete llega con destino final ajeno al router (una IP de Internet) y los grupos no lo permiten.
-* **Salida (*anti-spoofing*)**: solo deja salir de un puerto el tráfico cuya dirección de origen es la IP y la MAC de ese puerto. En el paso 3 el router envía la respuesta con origen una IP de Internet (por ejemplo, `8.8.8.8`) y OpenStack lo interpreta como una suplantación.
+1. `maquina2` lo envía a la puerta de enlace, `192.168.10.1`. Entra en `maquina_router` por `port_red2`: **lo bloquean los grupos de seguridad**.
+2. El router hace SNAT y lo envía por `port_red1`. Sale con la IP de ese puerto (`192.168.0.254`), así que no hay problema.
+3. La respuesta vuelve por `port_red1`, el router deshace el SNAT y la reenvía a `maquina2` por `port_red2`: **lo bloquea el anti-spoofing**, porque el origen es una IP de Internet (por ejemplo, `8.8.8.8`).
 
-Hay que arreglar **las dos**, y solo en `port_red2`:
+Hay que permitir las dos cosas, y solo en `port_red2`:
 
 * `port_red1` no necesita cambios: tras el SNAT los paquetes salen con la IP del propio puerto y las respuestas entran como parte de una conexión establecida.
 * `maquina2` tampoco: solo envía y recibe el tráfico de sus propias conexiones.
