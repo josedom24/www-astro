@@ -10,18 +10,18 @@ La práctica **se hace poco a poco**: cada fase indica después de qué ejercici
 
 ![escenario](img/escenario-practica.png)
 
-Los nombres de las máquinas son provisionales: los elegiremos entre todos en clase. Mientras tanto usamos el papel que juega cada una.
+Los nombres de las máquinas son los que hemos elegido en clase: `inferno` (router), `nuke` (web), `dust2` (base de datos) y `mirage` (DNS).
 
 | Máquina | Sistema | Red | IP | Papel |
 |:--|:--|:--|:--|:--|
-| `router` | Debian 13, sobre un volumen de 15 GB | `Red_Proyecto`, `Red_DMZ` y `Red_Intra` | `Red_DMZ`: `192.168.0.1`<br>`Red_Intra`: `172.16.0.1` | Router, SNAT, DNAT y cortafuegos. Tiene la IP flotante |
-| `dns` | Debian 13 | `Red_DMZ` | `192.168.0.2` | Servidor DNS (se instala en SRI) |
-| `web` | Rocky Linux 9, sobre un volumen de 15 GB | `Red_DMZ` | `192.168.0.3` | Servidor web (`httpd`) |
-| `bd` | Ubuntu 24.04 | `Red_Intra` | `172.16.0.200` | Servidor de base de datos (MariaDB) |
+| `inferno` | Debian 13, sobre un volumen de 15 GB | `Red_Proyecto`, `Red_DMZ` y `Red_Intra` | `Red_DMZ`: `192.168.0.1`<br>`Red_Intra`: `172.16.0.1` | Router, SNAT, DNAT y cortafuegos. Tiene la IP flotante |
+| `mirage` | Debian 13 | `Red_DMZ` | `192.168.0.2` | Servidor DNS (se instala en SRI) |
+| `nuke` | Rocky Linux 9, sobre un volumen de 15 GB | `Red_DMZ` | `192.168.0.3` | Servidor web (`httpd`) |
+| `dust2` | Ubuntu 24.04 | `Red_Intra` | `172.16.0.200` | Servidor de base de datos (MariaDB) |
 
 La dirección `192.168.0.4` queda **reservada** para el servidor de correo, que añadirás en SRI.
 
-El dominio de las máquinas será `tunombre.gonzalonazareno.org`: por ejemplo, `router.tunombre.gonzalonazareno.org`. **`tunombre` no puede coincidir con tu usuario de OpenStack**: OpenStack ya usa ese nombre para su propio DNS (**Designate**), que no tiene ninguna relación con el servidor DNS que montarás en SRI.
+El dominio de las máquinas será `tunombre.gonzalonazareno.org`: por ejemplo, `inferno.tunombre.gonzalonazareno.org`. **`tunombre` no puede coincidir con tu usuario de OpenStack**: OpenStack ya usa ese nombre para su propio DNS (**Designate**), que no tiene ninguna relación con el servidor DNS que montarás en SRI.
 
 ## Normas
 
@@ -57,10 +57,10 @@ En **Ejemplos…** tienes uno llamado **«Teclado en español y caché de paquet
 
 Crea los dos volúmenes arrancables de 15 GB a partir de imágenes:
 
-* Uno con **Debian 13**, para `router`.
-* Uno con **Rocky Linux 9**, para `web`.
+* Uno con **Debian 13**, para `inferno`.
+* Uno con **Rocky Linux 9**, para `nuke`.
 
-`dns` y `bd` no usan volumen: se crean con un sabor `m1`. Las instancias con volumen usan un sabor `vol.medium`.
+`mirage` y `dust2` no usan volumen: se crean con un sabor `m1`. Las instancias con volumen usan un sabor `vol.medium`.
 
 :::tip[Entrega]
 1. Las instrucciones para crear los volúmenes.
@@ -78,7 +78,7 @@ Los proyectos de OpenStack ya traen un router y una red. **No los uses**: vas a 
     * Con DHCP y DNS `172.22.0.1`.
     * La puerta de enlace es `10.0.200.1`.
 
-Esta es la red por la que `router` sale a Internet y recibe su IP flotante.
+Esta es la red por la que `inferno` sale a Internet y recibe su IP flotante.
 
 :::tip[Entrega]
 1. Las instrucciones para crear el router y la red.
@@ -96,11 +96,11 @@ Crea las dos redes que no tienen salida por sí mismas:
 * **Red_DMZ**: `192.168.0.0/24`.
 * **Red_Intra**: `172.16.0.0/16`.
 
-Las dos **sin DHCP** y **sin puerta de enlace** (para que cloud-init no configure dos rutas por defecto en `router`), y con DNS `172.22.0.1`.
+Las dos **sin DHCP** y **sin puerta de enlace** (para que cloud-init no configure dos rutas por defecto en `inferno`), y con DNS `172.22.0.1`.
 
-### La instancia `router`
+### La instancia `inferno`
 
-Crea la instancia `router` sobre el volumen de Debian, con tu plantilla de cloud-init y un sabor `vol.medium`. Tiene tres interfaces:
+Crea la instancia `inferno` sobre el volumen de Debian, con tu plantilla de cloud-init y un sabor `vol.medium`. Tiene tres interfaces:
 
 * `Red_Proyecto`: una dirección cualquiera, por DHCP.
 * `Red_DMZ`: `192.168.0.1`.
@@ -110,7 +110,7 @@ Asóciale una **IP flotante**. Desactiva la **seguridad de los puertos** (y los 
 
 ### Configuración del router
 
-Configura `router` de forma **permanente**:
+Configura `inferno` de forma **permanente**:
 
 * El reenvío de paquetes.
 * Una regla de **SNAT** para que las máquinas de `Red_DMZ` y de `Red_Intra` tengan acceso a Internet.
@@ -118,16 +118,16 @@ Configura `router` de forma **permanente**:
 
 :::tip[Entrega]
 1. Las instrucciones para crear las redes y la instancia.
-2. La IP flotante de `router`.
+2. La IP flotante de `inferno`.
 3. La configuración permanente del reenvío, el SNAT y el cortafuegos.
 4. Una captura de la Topología de red de Horizon.
 :::
 
 ## Fase 5: Los servidores
 
-*Cuando `router` ya tenga salida a Internet.*
+*Cuando `inferno` ya tenga salida a Internet.*
 
-**Importante**: crea las demás instancias **después** de que `router` esté funcionando. Su cloud-init actualiza e instala paquetes, y para eso necesitan acceso a Internet a través de `router`.
+**Importante**: crea las demás instancias **después** de que `inferno` esté funcionando. Su cloud-init actualiza e instala paquetes, y para eso necesitan acceso a Internet a través de `inferno`.
 
 ### Grupos de seguridad
 
@@ -135,28 +135,28 @@ Antes de crear las instancias, crea **un grupo de seguridad por función**. Cada
 
 | Grupo | Para | Reglas de entrada |
 |:--|:--|:--|
-| `sg_dns` | `dns` | SSH e ICMP desde `192.168.0.0/24` |
-| `sg_web` | `web` | SSH e ICMP desde `192.168.0.0/24`; HTTP (puerto 80) desde cualquier origen |
-| `sg_bd` | `bd` | SSH e ICMP desde `172.16.0.0/16`; MariaDB (puerto 3306) desde `192.168.0.0/24` |
+| `sg_dns` | `mirage` | SSH e ICMP desde `192.168.0.0/24` |
+| `sg_web` | `nuke` | SSH e ICMP desde `192.168.0.0/24`; HTTP (puerto 80) desde cualquier origen |
+| `sg_bd` | `dust2` | SSH e ICMP desde `172.16.0.0/16`; MariaDB (puerto 3306) desde `192.168.0.0/24` |
 
-Piensa por qué los orígenes son distintos: a las máquinas de la DMZ se entra desde `router` (`192.168.0.1`), y a `bd` desde su interfaz de `Red_Intra` (`172.16.0.1`), mientras que a la base de datos solo conectan las máquinas de la DMZ. El puerto del servidor DNS lo abrirás en el módulo de SRI.
+Piensa por qué los orígenes son distintos: a las máquinas de la DMZ se entra desde `inferno` (`192.168.0.1`), y a `dust2` desde su interfaz de `Red_Intra` (`172.16.0.1`), mientras que a la base de datos solo conectan las máquinas de la DMZ. El puerto del servidor DNS lo abrirás en el módulo de SRI.
 
 Como las instancias usan puertos que creas tú con una dirección fija, el grupo de seguridad se indica **al crear el puerto** (`--security-group`), porque pertenece al puerto y no a la instancia.
 
 Como las redes no tienen DHCP, las instancias necesitan el **config drive**, y como no tienen puerta de enlace, tendrás que configurarla tú dentro de cada máquina, de forma permanente. Investiga cómo se hace en cada sistema (en Debian y en Ubuntu se usa netplan; en Rocky Linux, NetworkManager). La puerta de enlace es `192.168.0.1` para las máquinas de la DMZ y `172.16.0.1` para las de la red interna.
 
-### `dns`
+### `mirage`
 
 * Debian 13, con un sabor `m1` y el grupo `sg_dns`, conectada a `Red_DMZ` con la dirección `192.168.0.2`.
 * Por ahora solo la dejas preparada: el servidor DNS (bind9) lo instalarás en SRI.
 
-### `web`
+### `nuke`
 
 * Rocky Linux 9 sobre el volumen de la fase 2, con un sabor `vol.medium` y el grupo `sg_web`, conectada a `Red_DMZ` con la dirección `192.168.0.3`.
 * Instala el servidor web `httpd` y publica una página de prueba.
 * **Mantén SELinux y firewalld activados.** Para que la página se sirva tienes que abrir el puerto en firewalld.
 
-### `bd`
+### `dust2`
 
 * Ubuntu 24.04, con un sabor `m1` y el grupo `sg_bd`, conectada a `Red_Intra` con la dirección `172.16.0.200`.
 * Instala MariaDB, que debe escuchar solo en su dirección de `Red_Intra`.
@@ -165,18 +165,18 @@ Como las redes no tienen DHCP, las instancias necesitan el **config drive**, y c
 ### Comprobaciones
 
 * Las tres máquinas tienen el FQDN bien configurado y acceso a Internet por nombre de dominio.
-* Puedes acceder por SSH a todas ellas. A las que no tienen IP flotante se accede a través de `router`.
-* Desde `router`, la página de `web` se ve con `curl`.
+* Puedes acceder por SSH a todas ellas. A las que no tienen IP flotante se accede a través de `inferno`.
+* Desde `inferno`, la página de `nuke` se ve con `curl`.
 
 :::tip[Entrega]
 1. Las instrucciones para crear los grupos de seguridad y sus reglas.
 2. Las instrucciones para crear las instancias y los puertos.
 3. Los ficheros `cloud-config.yaml` que has usado.
-4. La configuración de red permanente de `dns` y de `web`.
+4. La configuración de red permanente de `mirage` y de `nuke`.
 5. Prueba de que los FQDN son correctos en las cuatro máquinas.
 6. Prueba de que se accede por SSH a las cuatro máquinas, y cómo lo haces.
 7. Prueba de que las tres máquinas tienen acceso a Internet usando un nombre de dominio.
-8. En `web`: la salida de `getenforce` y `firewall-cmd --list-all`, y una captura de la página de prueba obtenida desde `router`.
+8. En `nuke`: la salida de `getenforce` y `firewall-cmd --list-all`, y una captura de la página de prueba obtenida desde `inferno`.
 9. Una captura de la Topología de red de Horizon.
 :::
 
@@ -184,25 +184,25 @@ Como las redes no tienen DHCP, las instancias necesitan el **config drive**, y c
 
 *Cuando estén las cuatro máquinas.*
 
-La red interna debe ser **realmente interna**: solo la DMZ puede llegar a la base de datos. Añade en `router`, de forma permanente, las reglas de reenvío necesarias para que:
+La red interna debe ser **realmente interna**: solo la DMZ puede llegar a la base de datos. Añade en `inferno`, de forma permanente, las reglas de reenvío necesarias para que:
 
-* Las máquinas de `Red_DMZ` puedan conectar a `bd` **solo por el puerto de MariaDB**.
-* `bd` no pueda iniciar conexiones hacia la DMZ.
+* Las máquinas de `Red_DMZ` puedan conectar a `dust2` **solo por el puerto de MariaDB**.
+* `dust2` no pueda iniciar conexiones hacia la DMZ.
 * Las máquinas de las dos redes sigan teniendo acceso a Internet.
 
-Para comprobarlo, instala el cliente de MariaDB en `dns` y conecta con la base de datos.
+Para comprobarlo, instala el cliente de MariaDB en `mirage` y conecta con la base de datos.
 
 :::tip[Entrega]
-1. Las reglas del cortafuegos de `router`.
-2. Una captura de la conexión a la base de datos desde `dns`.
-3. Una prueba de que no se puede conectar a `bd` desde fuera ni intentando otro puerto.
+1. Las reglas del cortafuegos de `inferno`.
+2. Una captura de la conexión a la base de datos desde `mirage`.
+3. Una prueba de que no se puede conectar a `dust2` desde fuera ni intentando otro puerto.
 :::
 
 ## Fase 7: Cierre del escenario
 
 Este escenario es la base de las prácticas de SRI, así que déjalo preparado:
 
-* Crea una **instantánea** de los dos volúmenes (`router` y `web`) y de las instancias `dns` y `bd`. Es tu punto de restauración.
+* Crea una **instantánea** de los dos volúmenes (`inferno` y `nuke`) y de las instancias `mirage` y `dust2`. Es tu punto de restauración.
 * Anota en una tabla los nombres, las direcciones y los sistemas de las cuatro máquinas, y la dirección `192.168.0.4` reservada para el correo.
 
 :::tip[Entrega]

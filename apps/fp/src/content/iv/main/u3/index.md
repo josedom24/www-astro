@@ -11,3 +11,4 @@ toc: false
   * [Ejercicio 5: Red aislada y router Linux en OpenStack](ejercicio5/)
   * [Ejercicio 6: DNS en OpenStack (Designate)](ejercicio6/)
 * [Practica: Escenario en OpenStack](practica/)
+  * [Optativa 3.1: Creación de contenedores en una instancia de OpenStack](practica_opcional_contenedores/)

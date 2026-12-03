@@ -16,6 +16,7 @@ toc: false
 * [Presentación: Kubernetes - Services](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/services.pdf)
 * [Presentación: Kubernetes - Ingress](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/ingress.pdf)
   * [Ejercicio 4: Acceso a las aplicaciones](ejercicio4/)
+* [Actividad: Introducción a Kubernetes](actividad/)
 * [Presentación: Kubernetes - ConfigMaps y Secrets](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/configmap-secret.pdf)
   * [Ejercicio 5: Despliegues parametrizados](ejercicio5/)
 * [Presentación: Kubernetes - Volúmenes](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/volumenes.pdf)
