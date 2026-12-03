@@ -127,6 +127,22 @@ openstack security group rule create --protocol any --remote-ip 192.168.10.0/24 
 openstack port set --no-security-group --security-group sg_router port_red2
 ```
 
+La regla de `sg_router` permite el tráfico que entra en `port_red2` desde las instancias de `red2` (`--remote-ip 192.168.10.0/24`). Como no indica el protocolo (`--protocol any`) ni el puerto de destino (`--dst-port`), **permite todos los protocolos y todos los puertos**: las instancias de `red2` pueden acceder a cualquier servicio de Internet.
+
+Una regla de un grupo de seguridad no tiene en cuenta la IP de destino del paquete, solo el protocolo, el puerto de destino y el origen. Por eso deja pasar el tráfico de `maquina2` hacia Internet, aunque no vaya dirigido al router.
+
+Si queremos limitar a qué servicios pueden acceder, ponemos una regla por cada protocolo y puerto. Por ejemplo, para permitir solo DNS, HTTP y HTTPS:
+
+```
+openstack security group rule create --protocol udp --dst-port 53 --remote-ip 192.168.10.0/24 sg_router
+openstack security group rule create --protocol tcp --dst-port 80 --remote-ip 192.168.10.0/24 sg_router
+openstack security group rule create --protocol tcp --dst-port 443 --remote-ip 192.168.10.0/24 sg_router
+```
+
+:::note[Nota]
+En el ejercicio 4, `--dst-port` era el puerto del servicio que ofrecía la propia instancia (el 22 para SSH). En el puerto de un router es distinto: el puerto de destino es el del **servidor de Internet** al que se conecta la instancia de `red2`. Las reglas no abren servicios en el router, sino que deciden **a qué puertos de destino pueden acceder las instancias de `red2`**. Con las reglas del ejemplo, `maquina2` podría resolver nombres y navegar, pero no hacer `ping`.
+:::
+
 :::caution[Atención]
 `openstack port set --security-group` **añade** el grupo a los que ya tiene el puerto, no los sustituye. Para dejar solo `sg_router` hay que quitar antes los grupos con `--no-security-group`, como en la última orden.
 :::
