@@ -97,32 +97,62 @@ ssh -J debian@<IP flotante de maquina_router> debian@192.168.10.100
 
 ## La seguridad de los puertos
 
-Aunque el router está bien configurado, `maquina2` sigue sin salida. El motivo está en OpenStack:
+Aunque el router está bien configurado, `maquina2` sigue sin salida. El motivo está en OpenStack: cada puerto tiene un **cortafuegos** con dos capas, y `maquina_router` choca con las dos en su puerto de `red2` (`port_red2`, la interfaz `192.168.10.1`, que no es el puerto de `maquina2`).
 
-* Cada puerto tiene un **cortafuegos**, cuyas reglas son las de sus grupos de seguridad.
-* Además de esas reglas, el cortafuegos tiene una protección contra la **suplantación de direcciones** (*anti-spoofing*): solo deja salir de un puerto el tráfico cuya dirección de origen es la IP y la MAC de ese puerto.
-* Una instancia que hace de router **reenvía paquetes de otras máquinas**: su origen o su destino no es la IP del puerto por el que pasan. OpenStack lo interpreta como una suplantación y los bloquea.
+Sigamos un paquete de `maquina2` hacia Internet:
 
-Para que una instancia pueda enrutar hay que desactivar la **seguridad del puerto** (*port security*). Como un puerto sin seguridad no puede tener grupos de seguridad, se quitan en la misma orden:
+1. `maquina2` lo envía a la puerta de enlace, `192.168.10.1`. Entra en `maquina_router` por `port_red2`.
+2. El router hace SNAT y lo envía por `port_red1`. Sale con la IP de ese puerto (`192.168.0.254`).
+3. La respuesta vuelve por `port_red1`, el router deshace el SNAT y la reenvía a `maquina2` **por `port_red2`**.
+
+En `port_red2` actúan las dos capas, una por cada sentido:
+
+* **Entrada (grupos de seguridad)**: solo deja entrar lo que permiten las reglas de los grupos de seguridad del puerto. En el paso 1 el paquete llega con destino final ajeno al router (una IP de Internet) y los grupos no lo permiten.
+* **Salida (*anti-spoofing*)**: solo deja salir de un puerto el tráfico cuya dirección de origen es la IP y la MAC de ese puerto. En el paso 3 el router envía la respuesta con origen una IP de Internet (por ejemplo, `8.8.8.8`) y OpenStack lo interpreta como una suplantación.
+
+Hay que arreglar **las dos**, y solo en `port_red2`:
+
+* `port_red1` no necesita cambios: tras el SNAT los paquetes salen con la IP del propio puerto y las respuestas entran como parte de una conexión establecida.
+* `maquina2` tampoco: solo envía y recibe el tráfico de sus propias conexiones.
+
+### Solución: direcciones permitidas y un grupo de seguridad
+
+Con `--allowed-address` se indica que `port_red2` puede sacar paquetes con cualquier origen. Después se crea un grupo de seguridad que deja entrar el tráfico de `red2` y se asigna al puerto:
+
+```
+openstack port set --allowed-address ip-address=0.0.0.0/0 port_red2
+
+openstack security group create sg_router
+openstack security group rule create --protocol any --remote-ip 192.168.10.0/24 sg_router
+openstack port set --no-security-group --security-group sg_router port_red2
+```
+
+:::caution[Atención]
+`openstack port set --security-group` **añade** el grupo a los que ya tiene el puerto, no los sustituye. Para dejar solo `sg_router` hay que quitar antes los grupos con `--no-security-group`, como en la última orden.
+:::
+
+Así el puerto conserva su cortafuegos y la protección contra la suplantación de MAC.
+
+### Alternativa: desactivar la seguridad del puerto
+
+También se puede quitar todo el cortafuegos de `port_red2`. Como un puerto sin seguridad no puede tener grupos de seguridad, se quitan en la misma orden:
 
 ```
 openstack port set --no-security-group --disable-port-security port_red2
 ```
 
-Si el puerto no tiene nombre, se indica su identificador (lo puedes ver con `openstack port list --server maquina2`).
-
-Hay que hacerlo en los puertos por los que pasa el tráfico enrutado: los dos de `maquina_router` y el de `maquina2`.
-
 :::note[Nota]
-Un puerto sin seguridad no tiene cortafuegos: la instancia queda expuesta y es ella la que tiene que protegerse. Es lo normal en una máquina que hace de router o de cortafuegos.
+Es más rápido, pero el puerto queda sin cortafuegos ni protección contra la suplantación: la instancia queda expuesta y es ella la que tiene que protegerse. Es lo que se hace cuando la instancia es un cortafuegos, pero no es la solución mínima.
 :::
 
+Si el puerto no tiene nombre, se indica su identificador (lo puedes ver con `openstack port list --server maquina_router`).
+
 :::caution[Ejercicio]
-1. Desactiva la seguridad en los dos puertos de `maquina_router` y en el puerto de `maquina2`.
-2. Comprueba que `maquina2` tiene ahora acceso a Internet y que resuelve nombres.
+1. Configura `port_red2` para que `maquina_router` pueda enrutar, con `--allowed-address` y el grupo de seguridad `sg_router`.
+2. Comprueba que `maquina2` tiene acceso a Internet (`ping 8.8.8.8`) y que resuelve nombres (`ping debian.org`).
 3. Reinicia `maquina_router` y `maquina2` y comprueba que todo sigue funcionando.
 4. Mira la Topología de red en Horizon.
-5. Elimina toda la infraestructura que has creado en los ejercicios 4 y 5, en el orden correcto: instancias, puertos, redes y router.
+5. Elimina toda la infraestructura que has creado en los ejercicios 4 y 5, en el orden correcto: instancias, puertos creados a mano, grupos de seguridad, redes y router.
 :::
 
 :::tip[En la práctica]
