@@ -106,11 +106,11 @@ El cortafuegos del puerto de `maquina_router` conectado a `red2` (`port_red2`, l
 
 Veámoslo con un paquete de `maquina2` hacia Internet:
 
-1. `maquina2` lo envía a la puerta de enlace, `192.168.10.1`. Entra en `maquina_router` por `port_red2`: **lo bloquean los grupos de seguridad**.
-2. El router hace SNAT y lo envía por `port_red1`. Sale con la IP de ese puerto (`192.168.0.254`), así que no hay problema.
+1. `maquina2` lo envía a la puerta de enlace, `192.168.10.1`. Entra en `maquina_router` por `port_red2`: **lo bloquean los grupos de seguridad** y el paquete no llega al router.
+2. Si permitimos ese tráfico, el router hace SNAT y lo envía por `port_red1`. Sale con la IP de ese puerto (`192.168.0.254`), así que no hay problema.
 3. La respuesta vuelve por `port_red1`, el router deshace el SNAT y la reenvía a `maquina2` por `port_red2`: **lo bloquea el anti-spoofing**, porque el origen es una IP de Internet (por ejemplo, `8.8.8.8`).
 
-Hay que permitir las dos cosas, y solo en `port_red2`:
+Por eso hay que permitir las dos cosas, y solo en `port_red2`:
 
 * `port_red1` no necesita cambios: tras el SNAT los paquetes salen con la IP del propio puerto y las respuestas entran como parte de una conexión establecida.
 * `maquina2` tampoco: solo envía y recibe el tráfico de sus propias conexiones.
