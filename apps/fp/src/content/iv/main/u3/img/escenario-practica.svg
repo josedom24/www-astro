@@ -20,7 +20,7 @@
 <rect x="490" y="300" width="190" height="80" rx="12" fill="white" stroke="#333" stroke-width="3" />
 <path d="M490,356 h190 v12 a12,12 0 0 1 -12,12 h-166 a12,12 0 0 1 -12,-12 z" fill="#333"/>
 <text x="585.0" y="372" font-size="12" fill="white" text-anchor="middle">Instancia</text>
-<text x="585.0" y="326" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">router</text>
+<text x="585.0" y="326" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">inferno</text>
 <text x="585.0" y="344" font-size="12" fill="#333" text-anchor="middle">SNAT y DNAT · Debian 13</text>
 <line x1="340" y1="340" x2="500" y2="340" stroke="#ff7f0e" stroke-width="5"/>
 <text x="350" y="328" font-size="12"  fill="#222" text-anchor="start">10.0.200.x</text>
@@ -32,14 +32,14 @@
 <rect x="600" y="40" width="200" height="70" rx="12" fill="white" stroke="#333" stroke-width="3" />
 <path d="M600,86 h200 v12 a12,12 0 0 1 -12,12 h-176 a12,12 0 0 1 -12,-12 z" fill="#333"/>
 <text x="700.0" y="102" font-size="12" fill="white" text-anchor="middle">Instancia</text>
-<text x="700.0" y="66" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">dns</text>
+<text x="700.0" y="66" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">mirage</text>
 <text x="700.0" y="84" font-size="12" fill="#333" text-anchor="middle">bind9 · Debian 13</text>
 <line x1="700" y1="110" x2="700" y2="160" stroke="#8e44ad" stroke-width="4"/>
 <text x="710" y="140" font-size="12"  fill="#222" text-anchor="start">192.168.0.2</text>
 <rect x="830" y="40" width="200" height="70" rx="12" fill="white" stroke="#333" stroke-width="3" />
 <path d="M830,86 h200 v12 a12,12 0 0 1 -12,12 h-176 a12,12 0 0 1 -12,-12 z" fill="#333"/>
 <text x="930.0" y="102" font-size="12" fill="white" text-anchor="middle">Instancia</text>
-<text x="930.0" y="66" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">web</text>
+<text x="930.0" y="66" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">nuke</text>
 <text x="930.0" y="84" font-size="12" fill="#333" text-anchor="middle">httpd · Rocky Linux 9</text>
 <line x1="930" y1="110" x2="930" y2="160" stroke="#8e44ad" stroke-width="4"/>
 <text x="940" y="140" font-size="12"  fill="#222" text-anchor="start">192.168.0.3</text>
@@ -53,7 +53,7 @@
 <rect x="705" y="440" width="200" height="80" rx="12" fill="white" stroke="#333" stroke-width="3" />
 <path d="M705,496 h200 v12 a12,12 0 0 1 -12,12 h-176 a12,12 0 0 1 -12,-12 z" fill="#333"/>
 <text x="805.0" y="512" font-size="12" fill="white" text-anchor="middle">Instancia</text>
-<text x="805.0" y="466" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">bd</text>
+<text x="805.0" y="466" font-size="16" font-weight="bold" fill="#333" text-anchor="middle">dust2</text>
 <text x="805.0" y="484" font-size="12" fill="#333" text-anchor="middle">MariaDB · Ubuntu 24.04</text>
 <line x1="805" y1="520" x2="805" y2="570" stroke="#3a9a3a" stroke-width="4"/>
 <text x="815" y="550" font-size="12"  fill="#222" text-anchor="start">172.16.0.200</text>
