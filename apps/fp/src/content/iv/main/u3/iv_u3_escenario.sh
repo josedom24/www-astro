@@ -106,11 +106,16 @@ ssh_to() {
     fi
 }
 
+# Por SSH sin sesión interactiva, el PATH de un usuario normal en Debian y
+# Ubuntu no incluye /usr/sbin (sysctl, getenforce…): se añade en cada orden.
+REMOTE_PATH='export PATH="$PATH:/usr/local/sbin:/usr/sbin:/sbin";'
+
 # run <máquina> <orden>: una orden corta (la shell remota puede ser dash).
-run() { local h=$1; shift; ssh_to "$h" -n "$@"; }
+run() { local h=$1; shift; ssh_to "$h" -n "$REMOTE_PATH $*"; }
 
 # runb <máquina> <guion>: un guion de bash que se pasa por la entrada estándar.
-runb() { ssh_to "$1" 'bash -s' <<<"$2"; }
+runb() { ssh_to "$1" 'bash -s' <<<"$REMOTE_PATH
+$2"; }
 
 up()       { [ "${UP[$1]:-0}" = 1 ]; }
 can_sudo() { [ "${SUDO[$1]:-0}" = 1 ]; }
@@ -310,7 +315,7 @@ else
     hint "Debe haber una sola, por Red_Proyecto. ¿Tienen puerta de enlace Red_DMZ o Red_Intra?"
 fi
 
-if [ "$(run inferno 'sysctl -n net.ipv4.ip_forward' 2>/dev/null)" = 1 ]; then
+if [ "$(run inferno 'cat /proc/sys/net/ipv4/ip_forward' 2>/dev/null)" = 1 ]; then
     ok "Reenvío de paquetes activado"
 else
     fail "El reenvío de paquetes está desactivado"
