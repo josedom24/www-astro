@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120" role="img" aria-labelledby="titulo">
+  <title id="titulo">openLAB</title>
+  <rect width="480" height="120" rx="12" fill="#1f2b3a"/>
+  <g transform="translate(30 30) scale(2.5)" fill="#f0a23b" stroke="#ffffff" stroke-linecap="round">
+    <rect x="3" y="2" width="3" height="20" rx="1.5"/>
+    <rect x="18" y="2" width="3" height="20" rx="1.5"/>
+    <path d="M6 7h5M13 12h5M6 17h5" fill="none" stroke-width="2"/>
+    <rect x="10" y="5" width="4" height="4" rx="1"/>
+    <rect x="10" y="10" width="4" height="4" rx="1"/>
+    <rect x="10" y="15" width="4" height="4" rx="1"/>
+  </g>
+  <text x="112" y="74" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Cantarell, 'DejaVu Sans', sans-serif"
+        font-size="44" letter-spacing="0.8" fill="#ffffff">open<tspan font-weight="700" fill="#f0a23b">LAB</tspan></text>
+</svg>

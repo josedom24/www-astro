@@ -4,33 +4,33 @@ import BaseLayout from '@pledin/ui/layouts/BaseLayout.astro';
 const aplicaciones = [
   {
     nombre: 'openLAB',
-    banner: '/pledin/assets/2026/11/openlab.svg',
+    banner: '/pledin/assets/aplicaciones/openlab.svg',
     descripcion:
-      'Generador de escenarios educativos virtualizados. Crea escenarios de prácticas a partir de un fichero YAML con contenedores y máquinas virtuales de Incus conectados por redes, con los usuarios, la red y los paquetes ya configurados.',
+      'Generador de escenarios educativos virtualizados. A partir de un fichero YAML crea contenedores y máquinas virtuales de Incus conectados por redes, con los usuarios, la red y los paquetes ya configurados. Está pensado para que el profesor prepare los laboratorios de sus prácticas y el alumnado los cree en su equipo con una sola orden.',
     repositorio: 'https://git.josedomingo.org/josedom24/openlab',
     web: null,
   },
   {
     nombre: 'openINIT',
-    banner: '/pledin/assets/2026/11/openinit.svg',
+    banner: '/pledin/assets/aplicaciones/openinit.svg',
     descripcion:
-      'Generador de ficheros cloud-config para cloud-init desde un formulario web, con validación y avisos pensados para aprender. Pensado para clase en OpenStack, Incus y libvirt.',
+      'Generador de ficheros cloud-config para cloud-init desde un formulario web. Mientras escribes, valida el YAML contra el esquema oficial y muestra avisos pensados para aprender, con un tutorial y ejemplos para OpenStack, Incus y libvirt. También incluye ayudas para cifrar contraseñas, preparar el arranque o configurar la red y los discos.',
     repositorio: 'https://git.josedomingo.org/josedom24/openinit',
     web: null,
   },
   {
     nombre: 'openCOMPOSE',
-    banner: '/pledin/assets/2026/12/opencompose.svg',
+    banner: '/pledin/assets/aplicaciones/opencompose.svg',
     descripcion:
-      'Generador didáctico de compose.yaml y Dockerfile desde un formulario web, que explica y comprueba lo que construyes mientras lo escribes. Para Docker Compose y Podman.',
+      'Generador didáctico de compose.yaml y Dockerfile desde un formulario web. Explica y comprueba lo que construyes mientras lo escribes, con avisos, tutorial, recetas por imagen y un módulo aparte para el Dockerfile. Sirve tanto para Docker Compose como para Podman, y puedes probarlo en funcionamiento en opencompose.josedomingo.org.',
     repositorio: 'https://git.josedomingo.org/josedom24/opencompose',
     web: 'https://opencompose.josedomingo.org',
   },
   {
     nombre: 'openAULA',
-    banner: '/pledin/assets/2026/12/openaula.svg',
+    banner: '/pledin/assets/aplicaciones/openaula.svg',
     descripcion:
-      'Control remoto de los equipos del aula desde el ordenador del profesor, con el plano del aula, la conexión por Remmina y la proyección de la pantalla a toda la clase.',
+      'Control remoto de los equipos del aula desde el ordenador del profesor. Dibuja el plano del aula con el estado de cada puesto en vivo, abre los equipos con Remmina y permite proyectar la pantalla del profesor a toda la clase. Está pensado para aulas con Linux y escritorio GNOME, como alternativa mínima a Veyon.',
     repositorio: 'https://git.josedomingo.org/josedom24/openaula',
     web: null,
   },
@@ -129,11 +129,12 @@ const aplicaciones = [
   }
 
   .app-banner-wrap {
-    padding: 1.25rem 1.5rem 0;
+    padding: 1.5rem 1.5rem 0;
   }
 
   .app-banner {
     width: 100%;
+    max-width: 18rem;
     height: auto;
     margin: 0;
     border-radius: 0.5rem;

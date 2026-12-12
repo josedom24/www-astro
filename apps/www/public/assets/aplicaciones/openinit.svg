@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120" role="img" aria-labelledby="titulo">
+  <title id="titulo">openINIT</title>
+  <rect width="480" height="120" rx="12" fill="#2a2350"/>
+  <g transform="translate(30 30) scale(2.5)" fill="none" stroke="#f0a23b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/>
+    <path d="M14 2.5V8h5.5"/>
+    <path d="M10.5 12.5l4 2.5-4 2.5z" fill="#f0a23b"/>
+  </g>
+  <text x="112" y="74" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Cantarell, 'DejaVu Sans', sans-serif"
+        font-size="44" letter-spacing="0.8" fill="#ffffff">open<tspan font-weight="700" fill="#f0a23b">INIT</tspan></text>
+</svg>
