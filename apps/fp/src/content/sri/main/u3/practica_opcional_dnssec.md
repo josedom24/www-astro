@@ -19,7 +19,7 @@ El DNS de tu dominio personal lo gestiona el mismo proveedor en el que lo regist
 * Activa DNSSEC desde el panel de control de tu proveedor.
 * La activación no es inmediata: la zona padre tiene que publicar el registro `DS` y las cachés tienen que caducar. Espera el tiempo necesario antes de dar por buena la comprobación.
 * Comprueba que tu zona está firmada y que la **cadena de confianza** está completa desde la raíz hasta tu dominio. Las consultas que hagas y cómo interpretar sus salidas forman parte de la práctica. Usa estas herramientas:
-    * **`dig`**, para mostrar los registros DNSSEC de tu zona y de la zona padre: las firmas, las claves y el registro `DS`.
+    * **`dig`**, para mostrar los registros DNSSEC de tu zona y de la zona padre: las firmas, las claves y el registro `DS`. El `DS` lo puedes pedir a tu resolvedor (`dig DS tudominio`) o directamente a un servidor de la zona padre (averigua cuál es con `dig NS <tld> +short`).
     * **`delv`**, para mostrar que las respuestas de tu dominio se validan.
     * Un **analizador web**, por ejemplo [DNSViz](https://dnsviz.net/), que dibuja la cadena de confianza completa de tu dominio.
 
@@ -43,7 +43,7 @@ Responde con tus palabras y apoyándote en las salidas de **tu** dominio:
 5. ¿Cómo sabe un cliente que la respuesta que ha recibido está validada? ¿Quién hace esa validación: tu equipo, el resolvedor o el servidor con autoridad?
 6. Si preguntas por un nombre que no existe en tu dominio, ¿cómo se demuestra que de verdad no existe? ¿Qué mecanismo usa tu proveedor?
 7. ¿Qué pasaría si alguien falsificara una respuesta de tu dominio y se la entregara a un resolvedor que valida? ¿Y si se la entregara a uno que no valida?
-8. ¿Qué protege DNSSEC y qué **no** protege? ¿Cifra las consultas?
+8. ¿Qué protege DNSSEC y qué **no** protege? ¿Cifra las consultas? ¿Qué pasa con un cliente cuyo resolvedor no valida, o que se fía de la bandera `ad` de un resolvedor?
 
 :::tip[Entrega]
 1. Capturas del panel de control de tu proveedor con DNSSEC activado.
