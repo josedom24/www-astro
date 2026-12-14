@@ -4,7 +4,7 @@ title: "Práctica: Protocolo DNS"
 
 Esta práctica se hace sobre el **escenario de OpenStack** que montaste en la práctica de Infraestructura Virtual: las máquinas `inferno`, `mirage`, `nuke` y `dust2`. Necesitas ese escenario funcionando.
 
-El DNS que vas a montar aquí es el **tuyo**: un servidor bind9 con el que gestionas tu propio dominio. **No tiene ninguna relación con el DNS de OpenStack (Designate)** que has visto en el ejercicio 6 de la unidad de OpenStack: no uses el mismo nombre de dominio.
+El DNS que vas a montar aquí es el **tuyo**: un servidor bind9 con el que gestionas tu propio dominio. **No tiene ninguna relación con el DNS de OpenStack (Designate y la integración DNS de Neutron)** que has visto en el ejercicio 6 de la unidad de OpenStack: no uses el mismo nombre de dominio.
 
 ## Instalación del servidor DNS
 
@@ -27,6 +27,21 @@ Hay que tener en cuenta los siguientes aspectos:
 3. Para que podamos usar los nombres cortos (por ejemplo, para hacer `ssh dust2`) es necesario que el parámetro `search` del fichero `/etc/resolv.conf` esté configurado con nuestro nombre de dominio. Investiga cómo hacer el cambio del parámetro `search` en las cuatro máquinas.
 
 La dirección `192.168.0.4` de `Red_DMZ` está reservada para el servidor de correo del módulo de SRI: no la uses.
+
+:::caution[Las consultas UDP las contesta OpenStack, no tu servidor]
+Si haces `dig -x 192.168.0.1 @192.168.0.2` verás un nombre del tipo `inferno.openstackgate.local.` en lugar de `inferno.tu_nombre.gonzalonazareno.org.`, aunque tu zona esté bien configurada. Pero si repites la consulta con `dig +tcp` sí obtienes tu nombre.
+
+**Qué pasa.** Cuando un puerto de Neutron tiene `dns_name` (Nova se lo pone con el nombre de la instancia), el driver OVN responde por sí mismo a las consultas **UDP** al puerto 53 sobre ese nombre y su IP, **antes de que lleguen a tu servidor**, aunque se las hagas a `mirage`. Por TCP no interviene, y por eso tu BIND sí contesta. Se nota en que la respuesta UDP no es autoritativa (sin flag `aa`) y en que el dominio es el de OpenStack.
+
+**Solución.** Quita el nombre DNS a los puertos del escenario:
+
+```bash
+openstack port list --network Red_DMZ
+openstack port set --dns-name "" <id_del_puerto>
+```
+
+Hazlo en **todos los puertos** del escenario (`inferno`, `mirage`, `nuke` y `dust2`, en sus redes). Si dejas alguno, OVN seguirá contestando por él. Compruébalo con `dig +notcp -x <ip>` y `dig +tcp -x <ip>`: las dos respuestas tienen que ser iguales y con el flag `aa`.
+:::
 
 :::tip[Entrega]
 1. Entrega la configuración DNS de cada máquina: donde se compruebe que el servidor que están utilizando es **`mirage`** y que tienes configurado de manera adecuada el parámetro `search`.
