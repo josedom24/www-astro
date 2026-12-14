@@ -3,7 +3,6 @@ title: "Unidad 4: Orquestadores de contenedores. Kubernetes"
 toc: false
 ---
 
-<!--
 * [Presentación: Introducción a Kubernetes](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/kubernetes.pdf)
 * [Presentación: Kubernetes - minikube y kubectl](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/minikube-kubectl.pdf)
 * [Presentación: Kubernetes - Pods](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/pods.pdf)
@@ -17,6 +16,8 @@ toc: false
 * [Presentación: Kubernetes - Ingress](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/ingress.pdf)
   * [Ejercicio 4: Acceso a las aplicaciones](ejercicio4/)
 * [Actividad: Introducción a Kubernetes](actividad/)
+
+<!--
 * [Presentación: Kubernetes - ConfigMaps y Secrets](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/configmap-secret.pdf)
   * [Ejercicio 5: Despliegues parametrizados](ejercicio5/)
 * [Presentación: Kubernetes - Volúmenes](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/iv/k8s/volumenes.pdf)
