@@ -10,4 +10,5 @@ toc: false
   * [Ejercicio 4: Vistas en bind](ejercicio4/)
 * [DNSSEC](https://git.josedomingo.org/josedom24/marp-presentaciones/raw/branch/main/sri/dnssec.pdf)
 * [Práctica: Protocolo DNS](practica/)
+  * [Script de autocorrección](sri_u3_dns.zip)
   * [Optativa 3.1: DNSSEC en tu dominio personal](practica_opcional_dnssec/)
