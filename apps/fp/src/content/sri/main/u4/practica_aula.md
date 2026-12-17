@@ -36,7 +36,7 @@ sudo journalctl -u postfix
 
 ## Caso 2: Envío de correo a correos de internet
 
-Desde `correo` no se puede enviar directamente al exterior: no tiene IP pública y en nuestra red solo envía correo el servidor `macaco.gonzalonazareno.org`. Hay que configurar Postfix para que lo use como *relay*; para simplificarlo existe el alias `mail.gonzalonazareno.org`. En `/etc/postfix/main.cf` de `correo`:
+Desde `correo` no se puede enviar directamente al exterior: no tiene IP pública y en nuestra red solo envía correo el servidor `macaco.gonzalonazareno.org`. Hay que configurar Postfix para que lo use como *relay*. Para simplificarlo existe el nombre `mail.gonzalonazareno.org`, que es **otro nombre del propio servidor `macaco`** (en la red del aula lo resuelve a su dirección interna): `mail` y `macaco` son el mismo servidor. En `/etc/postfix/main.cf` de `correo`:
 
 ```
 relayhost = mail.gonzalonazareno.org
