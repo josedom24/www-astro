@@ -6,7 +6,9 @@ title: "Práctica: Servidor de correos"
 
 ### Ejercicio 1: Envío local, entre usuarios del mismo servidor
 
-Instala y configura un servidor de correo en **horus**. El nombre del sistema de correo será tu nombre de dominio `tunombre.gonzalonazareno.org`.
+Crea la instancia **correo** igual que `mirage` (Debian 13, volumen de 10 GB y sabor `vol.normal`), conectada a `Red_DMZ` con la dirección `192.168.0.4`, que quedó reservada para ella. Usará un nuevo grupo de seguridad `sg_correo`, con SSH e ICMP desde `192.168.0.0/24` (el puerto 25 lo abrirás más adelante). Añade su registro a tu servidor DNS.
+
+Instala y configura un servidor de correo en **correo**. El nombre del sistema de correo será tu nombre de dominio `tunombre.gonzalonazareno.org`.
 
 Utilizando la utilidad `mail` (paquete `bsd-mailx`) manda un correo desde un usuario del servidor a otro usuario del servidor. El usuario destinatario debe leer el correo con el mismo programa.
 
@@ -32,12 +34,13 @@ Comprueba las cabeceras del correo que has recibido e indica donde vemos los ser
 
 ### Ejercicio 3: Recibir correos desde internet a usuarios del servidor
 
-En este ejercicio debes responder desde tu cuenta de correo personal al correo que recibiste en el ejercicio anterior. Recuerda que para que todo funcione debes indicarle al profesor el nombre de tu dominio para que configure de manera adecuada el parámetro `relay_domains` en `macaco.gonzalonazareno.org`. Además debes configurar de manera adecuada el registro MX de tu servidor DNS.
+En este ejercicio debes responder desde tu cuenta de correo personal al correo que recibiste en el ejercicio anterior. Recuerda que para que todo funcione debes indicarle al profesor el nombre de tu dominio para que configure de manera adecuada el parámetro `relay_domains` en `macaco.gonzalonazareno.org`. Además debes configurar de manera adecuada el registro MX de tu servidor DNS (`mirage`), en la vista externa y en la interna, y permitir que el correo llegue desde Internet hasta `correo`: el DNAT del puerto 25/TCP en `inferno` y la regla del grupo de seguridad `sg_correo`.
 
 
 :::tip[¿Qué tienes que entregar?]
-1. Muestra el log del sistema donde se comprueba que el correo se ha recibido con éxito.
-2. Captura de pantalla donde se vea la lectura del correo.
+1. Muestra el registro MX de tu dominio (en las vistas interna y externa), la regla DNAT de `inferno` y la regla del grupo de seguridad `sg_correo`.
+2. Muestra el log del sistema donde se comprueba que el correo se ha recibido con éxito.
+3. Captura de pantalla donde se vea la lectura del correo.
 :::		
 
 
@@ -47,17 +50,17 @@ En la mayoría de las ocasiones cuando trabajamos con servidores, es necesario q
 
 #### Simulación de cortafuegos
 
-En las infraestructuras locales, normalmente sólo se permite enviar correos desde el servidor de correos "oficial". Para simular este comportamiento añade al cortafuegos de `ra` estas reglas:
+En las infraestructuras locales, normalmente sólo se permite enviar correos desde el servidor de correos "oficial". Para simular este comportamiento añade al cortafuegos de `inferno` estas reglas:
 
 ```
-# Permitir SMTP solo desde 192.168.0.2 (tráfico que pasa por el router)
-iptables -A FORWARD -p tcp --dport 25 -s 192.168.0.2 -j ACCEPT
-iptables -A FORWARD -p tcp --dport 25 -d 192.168.0.2 -j ACCEPT
+# Permitir SMTP solo desde 192.168.0.4 (tráfico que pasa por el router)
+iptables -A FORWARD -p tcp --dport 25 -s 192.168.0.4 -j ACCEPT
+iptables -A FORWARD -p tcp --dport 25 -d 192.168.0.4 -j ACCEPT
 # Bloquear SMTP para todas las demás máquinas
 iptables -A FORWARD -p tcp --dport 25 -j DROP
 
 # Bloquear intentos de conexión al puerto 25 desde el propio router
-iptables -A OUTPUT -p tcp --dport 25 -d 192.168.0.2 -j ACCEPT
+iptables -A OUTPUT -p tcp --dport 25 -d 192.168.0.4 -j ACCEPT
 iptables -A OUTPUT -p tcp --dport 25 -j DROP
 ```
 
@@ -65,19 +68,20 @@ Esto evita que cualquier máquina a excepción de nuestro servidor de correos pu
 
 #### Instalación de un servidor SMTP en nuestro servidores
 
-Muchos de los servicios que podemos instalar en un servidor manda correos a usuarios del servidor, normalmente al `root`. Para que esto ocurra necesitamos instalar un servidor SMTP en nuestro servidor. En nuestro caso vamos a instalar `postfix`. En la instalación de `postfix` tendrás que tener en cuenta los siguientes aspectos:
+Muchos de los servicios que podemos instalar en un servidor manda correos a usuarios del servidor, normalmente al `root`. Para que esto ocurra necesitamos instalar un servidor SMTP en nuestro servidor. En nuestro caso vamos a instalar `postfix` en `mirage`, `nuke` y `dust2`. En la instalación de `postfix` tendrás que tener en cuenta los siguientes aspectos:
 
-* Este servidor de correo va a utilizar como relay a nuestro servidor de correo "oficial" `horus.tunombre..gonzalonazareno.org` que es el único servidor que puede mandar correos.
+* Este servidor de correo va a utilizar como relay a nuestro servidor de correo "oficial" `correo.tunombre.gonzalonazareno.org` que es el único servidor que puede mandar correos.
 * Este servidor no va a recibir correos desde el exterior.
-* Durante la instalación escoge la opción **Satellite system**. En este modo, Postfix **no recibe correo desde la red** y únicamente se encarga de reenviar los mensajes al servidor de correo central.
+* En `mirage` (Debian) y en `dust2` (Ubuntu), durante la instalación escoge la opción **Satellite system**. En este modo, Postfix **no recibe correo desde la red** y únicamente se encarga de reenviar los mensajes al servidor de correo central.
+* En `nuke` (Rocky Linux) no hay asistente de instalación: instala `postfix` y `s-nail` con `dnf` y configura a mano el relay, el parámetro `mydestination` y el nombre de origen. Comprueba que Postfix solo escucha en `localhost`.
 * Cuando se indica el nombre del sistema de correo en este tipo de servidor se suele poner **el nombre del equipo**. Por un lado porque así diferenciamos correos que vienen de otro servidor SMTP, y además como normalmente no recibe correos no es necesario hacer ninguna configuración adicional para que los correos lleguen a este servidor.
-* Durante la configuración os preguntará el servidor relay, para rellenar el parámetro `relay_host`, en nuestro caso, `horus.tunombre..gonzalonazareno.org`.
-* Para que podamos usar nuestro servidor de correo `horus` desde otros servidores tenemos que darle permiso. Para ello añade en el parámetro `mynetworks` las redes desde las que podemos mandar correos.
+* Durante la configuración os preguntará el servidor relay, para rellenar el parámetro `relayhost`, en nuestro caso, `correo.tunombre.gonzalonazareno.org`.
+* Para que podamos usar nuestro servidor de correo `correo` desde otros servidores tenemos que darle permiso. Para ello añade en el parámetro `mynetworks` de `correo` las redes desde las que podemos mandar correos (`192.168.0.0/24` y `172.16.0.0/16`).
 
 :::tip[¿Qué tienes que entregar?]
-1. La configuración del cortafuegos en `ra` donde se vea que sólo puede mandar correos nuestro servidor de correos "oficial".
-2. Desde otra máquina, por ejemplo `ra`, con la utilidad `mail` manda un correo al exterior.
-3. Captura de pantalla donde se vea que has recibido el correo desde `ra.tunombre.gonzalonazareno.org`.
+1. La configuración del cortafuegos en `inferno` donde se vea que sólo puede mandar correos nuestro servidor de correos "oficial".
+2. Desde `mirage`, `nuke` y `dust2`, con la utilidad `mail`, manda un correo al exterior.
+3. Captura de pantalla donde se vea que has recibido los correos desde `mirage.tunombre.gonzalonazareno.org`, `nuke.tunombre.gonzalonazareno.org` y `dust2.tunombre.gonzalonazareno.org`.
 :::	
 
 ### Ejercicio 5: Envío de correos de notificación
@@ -237,14 +241,14 @@ Ahora vamos a usar un cliente de correo para enviar y recibir correos usando nue
 * Configura el buzón de los usuarios de tipo `Maildir`. Envía un correo a tu usuario y comprueba que el correo se ha guardado en el buzón `Maildir` del usuario del sistema correspondiente. Recuerda que ese tipo de buzón no se puede leer con la utilidad `mail`.
 * Instala configura dovecot para ofrecer el protocolo IMAP. Configura dovecot de manera adecuada para ofrecer autentificación y cifrado.
     Para realizar el cifrado de la comunicación crea un certificado en LetsEncrypt para tu dominio `mail.tudominio.es`. Recuerda que para el ofrecer el cifrado tiene varias soluciones:
+    * **IMAPS** (**recomendado**): versión segura del protocolo IMAP que usa el puerto 993/tcp, con TLS desde el inicio.
     * **IMAP con STARTTLS**: STARTTLS transforma una conexión insegura en una segura mediante el uso de SSL/TLS. Por lo tanto usando el mismo puerto 143/tcp tenemos cifrada la comunicación.
-    * **IMAPS**: Versión segura del protocolo IMAP que usa el puerto 993/tcp.
     * Ofrecer las dos posibilidades.
     Elige una de las opciones anterior para realizar el cifrado. 
 *  Configura de manera adecuada postfix para que podamos mandar un correo desde un cliente remoto. La conexión entre cliente y servidor debe estar autentificada con SASL usando dovecot y además debe estar cifrada. Para cifrar esta comunicación puedes usar dos opciones:
-    * **ESMTP + STARTTLS**: Usando el puerto 567/tcp enviamos de forma segura el correo al servidor.
-    * **SMTPS**: Utiliza un puerto no estándar  (465) para SMTPS (Simple Mail Transfer Protocol Secure). No es una extensión de smtp. Es muy parecido a HTTPS.
-    Elige una de las opciones anterior para realizar el cifrado. Y
+    * **SMTPS** (*submissions*, **recomendado**): usa el puerto 465/tcp con TLS desde el inicio. No es una extensión de SMTP. Es muy parecido a HTTPS.
+    * **ESMTP + STARTTLS** (*submission*): usando el puerto 587/tcp enviamos de forma segura el correo al servidor.
+    Elige una de las opciones anteriores para realizar el cifrado.
 * Configura un cliente webmail (puedes usar docker) para el envío y recepción de correos. 
 * Prueba de envío de correo. En esta [página](https://www.mail-tester.com/) tenemos una herramienta completa y fácil de usar a la que podemos enviar un correo para que verifique y puntúe el correo que enviamos. 
 * **Optativo**: 

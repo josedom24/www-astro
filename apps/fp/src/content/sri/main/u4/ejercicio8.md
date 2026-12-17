@@ -1,81 +1,87 @@
 ---
-title: "Caso 5: Envío de correo electrónico usando nuestro servidor de correos"
+title: "Caso 4: Recepción de correo electrónico usando nuestro servidor de correos"
 ---
 
-## Protocolo SMTP
+## Protocolos para recibir el correo
 
-El protocolo **SMTP** es el encargado del envío de correo electrónico. Es importante distinguir entre el envío de correos **entre servidores de correo (MTA ↔ MTA)** y el envío de correos **desde clientes de correo (MUA)** hacia el servidor.
+Si utilizamos un cliente de correo (MUA) externo para leer el correo almacenado en nuestro servidor de correos, podemos usar dos protocolos:
 
-* El envío entre servidores de correo se realiza utilizando el **puerto 25/tcp**.
-* El envío desde clientes de correo debe realizarse mediante servicios específicos de **presentación o submission**, que permiten autenticación y cifrado.
+* **POP3**: *Post Office Protocol*. Protocolo que permite descargar los correos electrónicos almacenados en el servidor al cliente. Una vez descargados, normalmente se eliminan del servidor.
+* **IMAP**: *Internet Message Access Protocol*. Protocolo que permite acceder a los correos electrónicos almacenados en el servidor, manteniendo sincronizado el estado de los mensajes entre el servidor y uno o varios clientes.
 
-## Configuración de Postfix
+En nuestro caso **vamos a trabajar con IMAP**, ya que es el protocolo que se utiliza actualmente cuando se accede al correo desde distintos clientes sin descargar los mensajes del servidor.
 
-En la configuración de Postfix existe la directiva:
+La comunicación mediante estos protocolos es **autenticada** y es muy recomendable que esté **cifrada**.
+
+## Tipos de buzones
+
+Los buzones son los espacios que utiliza el servidor de correo para almacenar los mensajes de los usuarios hasta que estos los leen. Existen dos formatos principales:
+
+* **Buzón mbox**: todos los mensajes se almacenan en un único fichero. Es el formato que hemos utilizado hasta ahora y puede ser válido para escenarios sencillos o para el uso con POP3.
+* **Buzón Maildir**: los mensajes se almacenan como ficheros individuales dentro de un directorio. Es el formato **recomendado** cuando se utiliza IMAP, ya que evita problemas de bloqueo y permite el acceso concurrente.
+
+### Configuración de un buzón Maildir
+
+Para utilizar IMAP es recomendable que los correos se almacenen en formato *Maildir*. Para ello configuramos Postfix modificando o añadiendo las siguientes directivas en su fichero de configuración:
 
 ```
-mynetworks
+
+home_mailbox = Maildir/
+mailbox_command =
+
 ```
 
-Con `mynetworks` se indican las direcciones IP o redes **de confianza** desde las que se permite enviar correos **sin autenticación**. Por defecto, solo se permite el envío desde el propio servidor:
+De este modo, los correos se guardarán en un directorio llamado `Maildir` que se creará en el directorio `home` de cada usuario.
+
+**A partir de este momento no podremos leer los correos con la herramienta `mail`**, que está pensada para buzones del tipo *mbox*. Para leer el correo desde la línea de comandos del servidor podemos utilizar otros clientes como `mutt`.
+
+## Protocolo IMAP
+
+**Internet Message Access Protocol (IMAP)** es un protocolo de red que permite acceder a los correos electrónicos almacenados en un servidor desde cualquier equipo con conexión a Internet. A diferencia de POP3, IMAP permite trabajar con los mensajes de forma remota, manteniendo su estado sincronizado entre el servidor y los clientes.
+
+IMAP ofrece, entre otras ventajas:
+* Acceso al correo desde múltiples dispositivos.
+* Gestión de carpetas en el servidor.
+* Sincronización del estado de los mensajes (leído, no leído, borrado).
+
+El protocolo IMAP utiliza el puerto **143/tcp**. La comunicación es autenticada y es muy recomendable que esté cifrada. Para cifrar la comunicación existen dos opciones:
+
+* **IMAPS** (**recomendado**): versión segura de IMAP que cifra desde el inicio y utiliza directamente el puerto **993/tcp** (RFC 8314).
+* **IMAP con STARTTLS**: utiliza el puerto 143/tcp y establece una conexión cifrada mediante TLS.
+
+## Servidor IMAP: Dovecot
+
+Para proporcionar acceso IMAP a los buzones de los usuarios utilizaremos el servidor **Dovecot**. En este caso, Postfix se encarga de recibir y entregar los correos, mientras que Dovecot permite a los usuarios acceder a sus buzones mediante IMAP.
+
+Instalamos el servidor IMAP:
 
 ```
-127.0.0.0/8
-[::1]/128
+
+apt-get install dovecot-imapd
+
 ```
 
-Esta directiva **no debe utilizarse para permitir el envío de correos desde clientes externos en Internet**. Esta configuración convierte el servidor en un **open relay**, permitiendo que cualquier equipo de Internet utilice el servidor para enviar correos, lo que provocaría su inclusión en listas negras.
+Una vez instalado y configurado Dovecot, ya podríamos configurar un cliente de correo para recibir mensajes utilizando IMAP. Para ello, normalmente se define un nombre en el DNS del servidor, por ejemplo:
 
-El control del envío desde clientes debe realizarse mediante **autenticación SMTP (SMTP AUTH)** y no mediante direcciones IP.
-
-## Autenticación y cifrado de la conexión para el envío del correo
-
-Cuando un usuario envía correos desde un cliente de correo, este **no debe conectarse al puerto 25/tcp**, ya que dicho puerto está pensado para la comunicación entre MTAs y no garantiza autenticación ni cifrado.
-
-Para el envío desde clientes se utilizan los siguientes mecanismos:
-
-### ESMTP + STARTTLS (Submission)
-
-**ESMTP** (*Enhanced Simple Mail Transfer Protocol*) es una extensión de SMTP que permite el uso de autenticación y cifrado.
-
-* Utiliza el **puerto 587/tcp**
-* Se conoce como **puerto de submission**
-* Postfix actúa como **MSA (Mail Submission Agent)**
-
-Mediante STARTTLS, una conexión inicialmente no cifrada se convierte en una conexión segura usando SSL/TLS.
-
-Para autenticar a los usuarios se utiliza **SASL (Simple Authentication and Security Layer)**, que proporciona un marco de autenticación. En nuestro caso, utilizaremos **Dovecot** como proveedor de autenticación, reutilizando los usuarios del sistema.
-
-### SMTPS
-
-**SMTPS (Simple Mail Transfer Protocol Secure)** establece una conexión cifrada desde el inicio utilizando el puerto **465/tcp**. No es una extensión de SMTP, sino un servicio independiente, similar al funcionamiento de HTTPS.
-
-Aunque no es el método recomendado actualmente, muchos clientes de correo siguen soportándolo por compatibilidad.
+```
+imap.tudominio.org
+```
 
 ## Cifrado de la comunicación
 
-Para cifrar la comunicación entre el cliente y el servidor utilizaremos un **certificado digital**, que en nuestro caso estará firmado por **Let’s Encrypt**. El certificado deberá coincidir con el nombre del servidor de correo configurado.
+Para cifrar la comunicación IMAP utilizaremos un certificado digital. En este caso, podemos emplear un certificado firmado por **Let’s Encrypt**, que deberá coincidir con el nombre del servidor IMAP configurado.
 
-## Cifrado del correo entre servidores (SMTP)
+## Acceso mediante webmail
 
-El envío de correo entre servidores de correo se realiza mediante el protocolo **SMTP**, utilizando el **puerto 25/tcp**. Un MTA puede actuar de dos formas:
+Además de utilizar clientes de correo tradicionales, también es posible acceder al correo mediante un **cliente web**. Existen múltiples soluciones, como por ejemplo:
 
-* Como **servidor (smtpd)**, cuando otros MTAs se conectan a él para entregarle correos.
-* Como **cliente (smtp)**, cuando se conecta a otros MTAs para enviar correos.
+* Roundcube
+* Horde
+* RainLoop
+* SquirrelMail
 
-### TLS en SMTP entre MTAs
+Estas aplicaciones permiten acceder al correo desde un navegador web utilizando IMAP como protocolo de acceso.
 
-Por defecto, Postfix está configurado para **ofrecer TLS de forma oportunista** cuando recibe conexiones SMTP. Esto significa que:
-
-* Si el servidor remoto soporta TLS, la comunicación se cifra.
-* Si no lo soporta, el correo se envía sin cifrar.
-
-Este comportamiento se controla mediante el parámetro:
-
-```
-smtpd_tls_security_level = may
-```
-
-Con esta configuración, el cifrado es opcional y se prioriza la compatibilidad con otros servidores de correo. Aunque se utiliza TLS, **no se puede garantizar que todos los correos viajen cifrados en todos los saltos**, ya que depende de la configuración de los servidores intermedios.
-
-Por defecto, Postfix utiliza un **certificado autofirmado**, lo que permite cifrar la comunicación, pero no garantiza la identidad del servidor. Para mejorar la confianza, se recomienda utilizar un certificado firmado por una autoridad de certificación, como **Let’s Encrypt**.
+:::caution[Práctica, Parte 2]
+Gestión de correos desde un cliente
+:::

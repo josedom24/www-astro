@@ -1,177 +1,106 @@
 ---
-title: Soluciones al problema del spam
+title: "Caso 2 (VPS): Envío de correo desde usuarios del servidor a correos de internet"
 ---
 
-Para reducir el correo no deseado y los intentos de suplantación de identidad, los servidores de correo modernos aplican distintos mecanismos de validación. En este curso nos centraremos principalmente en **SPF, DKIM y DMARC**, que permiten verificar la legitimidad del servidor y del dominio emisor.
+## Envío de correo desde usuarios del servidor
 
-Existen además otras técnicas complementarias, que se nombran brevemente al final de este apartado.
+Con una configuración básica de Postfix, **técnicamente seríamos capaces de enviar correos al exterior**, sin necesidad de utilizar un servidor relay. Sin embargo, hoy en día esto **no garantiza** que los servidores de destino acepten nuestros mensajes.
 
+Aunque no es estrictamente necesario para el envío, es recomendable que nuestro dominio tenga configurado un **registro MX** apuntando al servidor de correo, ya que algunos MTAs lo tienen en cuenta a la hora de evaluar la legitimidad del servidor emisor.
 
-## SPF
+Para que los servidores de correo de destino **confíen en nuestro servidor**, es necesario cumplir una serie de requisitos técnicos y de reputación.
 
-Una de las primeras comprobaciones que puede realizar un servidor de correo al recibir un mensaje es verificar el **registro SPF** del dominio emisor. De este modo se comprueba si la dirección IP desde la que se envía el correo está autorizada a enviar mensajes en nombre de dicho dominio.
+### Requisitos técnicos mínimos
 
-### Configuración de la comprobación SPF en Postfix
+* Disponer de una **IP pública** asociada al VPS.
+* Tener configurado un **nombre de host completo (FQDN)** para el servidor (por ejemplo, `mail.midominio.com`).
+* Configurar correctamente el **registro PTR (reverse DNS)** de la IP del VPS, que debe apuntar al FQDN del servidor.
+* Asegurar que el **registro A** del FQDN apunta a la misma IP del VPS.
+* Verificar que el **puerto 25/tcp** no está bloqueado por el proveedor del VPS.
 
-Para que Postfix realice la verificación SPF de los correos recibidos, instalamos el siguiente paquete:
+La configuración del registro PTR **no se realiza en el panel DNS del dominio**, sino en el **panel del proveedor del VPS**, ya que el reverse DNS depende del propietario de la IP.
 
-```
-apt install postfix-policyd-spf-python
-```
+### Reputación de la IP
 
-A continuación, añadimos el servicio de comprobación SPF en el fichero `/etc/postfix/master.cf`:
+Además de la configuración técnica, es fundamental que la **IP del servidor tenga buena reputación**. En muchos casos, los correos enviados desde IPs sin reputación o incluidas en listas de bloqueo son rechazados por servidores como Gmail, Hotmail o Yahoo.
 
-```
-policyd-spf  unix  -       n       n       -       0       spawn user=policyd-spf argv=/usr/bin/policyd-spf
-```
+Este problema puede darse incluso en VPS con IP estática, especialmente si la IP ha sido utilizada previamente para el envío de spam.
 
-Este servicio se ejecutará a través de un **socket UNIX** y será utilizado por Postfix para evaluar el registro SPF del dominio emisor.
+Tenemos muchos sitios para ver la reputación de nuestra dirección IP o si está en alguna lista negra:
 
-Después, indicamos en `/etc/postfix/main.cf` que se utilice este servicio dentro de las restricciones del destinatario:
+* [dnsbl.info](https://www.dnsbl.info/dnsbl-database-check.php)
+* [mxtoolbox ](http://mxtoolbox.com/blacklists.aspx)
+* [Spamhaus Block List ](http://www.spamhaus.org/sbl/index.lasso)
 
-```
+### Asegurar que el correo llegue
 
-policyd-spf_time_limit = 3600
-smtpd_recipient_restrictions =
-...
-check_policy_service unix:private/policyd-spf
-```
+Incluso cumpliendo los requisitos anteriores, es posible que los servidores de destino no acepten nuestros correos como válidos. Para ello, es necesario implementar una serie de mecanismos que permiten **verificar la legitimidad del correo**.
 
-### Comprobación del funcionamiento de SPF
+A partir del 1 de febrero de 2024, proveedores como Google y Yahoo exigen que los correos cumplan con los estándares **SPF, DKIM y DMARC**:
 
-Al recibir un correo desde otro servidor, podemos comprobar en los logs que se ha realizado la validación SPF:
+* **SPF**: autoriza qué servidores pueden enviar correo en nombre de un dominio.
+* **DKIM**: garantiza la integridad del mensaje mediante firma criptográfica.
+* **DMARC**: indica al servidor receptor qué hacer si SPF o DKIM fallan (rechazar, marcar como spam, etc.).
 
-```
-postfix/smtpd[28324]: connect from X.red-X-X-X.staticip.rima-tde.net[X.X.X.X]
-policyd-spf[28329]: prepend Received-SPF: Pass (mailfrom)
-postfix/smtpd[28324]: disconnect from X.red-X-X-X.staticip.rima-tde.net[X.X.X.X]
-```
+Estos mecanismos añaden capas adicionales de seguridad, aumentan la confianza en el servidor emisor y reducen la probabilidad de que los correos sean rechazados o marcados como spam.
 
-En este caso, el resultado **Pass** indica que el servidor emisor está autorizado según el registro SPF del dominio.
+## La cola de correo en Postfix
 
+Cuando un servidor de correo no puede entregar un mensaje de forma inmediata, este se almacena temporalmente en la **cola de correo** (*mail queue*). Postfix utiliza la cola para gestionar reintentos de entrega y evitar la pérdida de mensajes.
 
-## DKIM
+Un correo puede quedar en la cola por distintos motivos:
+* el servidor de destino no está disponible,
+* existe un error temporal en la conexión,
+* se ha producido un fallo momentáneo en la resolución DNS,
+* el servidor remoto ha respondido con un error temporal (códigos 4xx).
 
-Además de SPF, los correos recibidos pueden incluir una **firma DKIM**, que permite verificar que el mensaje no ha sido modificado durante el transporte y que está asociado a un dominio concreto.
+Postfix intenta reenviar automáticamente los mensajes que se encuentran en la cola durante un periodo de tiempo configurable. Si tras varios intentos el correo no puede entregarse, se genera un mensaje de error para el remitente.
 
-En nuestro servidor ya tenemos configurado **OpenDKIM** con el modo de funcionamiento:
+### Consultar la cola de correo
 
-```
-Mode sv
-```
-
-Esto permite que el servidor:
-* firme los correos salientes (*signing*)
-* verifique las firmas DKIM de los correos entrantes (*verification*)
-
-La verificación DKIM no implica por sí misma el rechazo del correo, sino que proporciona información adicional que podrá ser utilizada por otros mecanismos como DMARC.
-
-
-## DMARC
-
-**DMARC** permite al propietario de un dominio definir una **política** que indica qué debe hacer el servidor receptor cuando un mensaje no supera las comprobaciones de SPF y/o DKIM.
-
-Para que **Postfix en Debian verifique políticas DMARC de los correos entrantes** necesitas usar un **milter especializado** como **OpenDMARC**, que es la implementación estándar para comprobar DMARC contra los resultados de SPF y DKIM. A continuación te explico **cómo configurarlo y comprobarlo** de forma que funcione con Postfix.
-
-### Instalar el verificador DMARC
-
-Postfix por sí mismo **no verifica DMARC**. Debemos instalar el paquete **OpenDMARC**, disponible en los repositorios de Debian:
-
-```bash
-sudo apt update
-sudo apt install opendmarc
-```
-
-Esto instalará el servicio que puede **leer los encabezados SPF y DKIM** producidos por los demás milters y aplicar la política DMARC. 
-
-### Configurar OpenDMARC
-
-Edita el fichero de configuración de OpenDMARC (`/etc/opendmarc.conf`) para ajustar algunos parámetros:
-
-Ejemplo mínimo de configuración:
+Para visualizar el contenido de la cola de correo se puede utilizar el comando:
 
 ```
-AuthservID mail.midominio.org
-Socket local:/var/spool/postfix/opendmarc/opendmarc.sock
-PidFile /var/run/opendmarc/opendmarc.pid
-RejectFailures false
-Syslog true
+mailq
 ```
 
-* **AuthservID**: nombre con el que OpenDMARC identifica tu servidor.
-* **Socket**: ruta al socket donde Postfix se conectará al servicio.
-* **RejectFailures**: si se pone a `true`, OpenDMARC puede rechazar correos que *fallan* DMARC; si está en `false`, solo marca el resultado para que tú decidas qué hacer.
-
-Crea también el directorio para el socket de Postfix y ajusta permisos si es necesario:
-
-```bash
-sudo mkdir -p /var/spool/postfix/opendmarc
-sudo chown opendmarc:opendmarc /var/spool/postfix/opendmarc
-```
-
-### Integrar OpenDMARC con Postfix
-
-En el fichero principal de Postfix (`/etc/postfix/main.cf`), hay que agregar **OpenDMARC como milter**:
+o de forma equivalente:
 
 ```
-smtpd_milters = unix:/var/spool/postfix/opendmarc/opendmarc.sock
-non_smtpd_milters = $smtpd_milters
-milter_default_action = accept
-milter_protocol = 2
+postqueue -p
 ```
 
-Esto indica a Postfix que utilice **el milter de OpenDMARC** durante la recepción de correos. ([blog.cyberfront.org][2])
+Estos comandos muestran los mensajes pendientes de entrega, indicando información como el identificador del mensaje, el destinatario y el motivo por el que sigue en la cola.
 
-Después de configurar ambos:
+### Forzar el reintento de envío
 
-```bash
-sudo systemctl restart opendmarc
-sudo systemctl restart postfix
-```
-
-
-### Cómo comprobar que la verificación DMARC funciona
-
-Tenemos que ver las cabeceras de correo. Cuando Postfix recibe correo, OpenDMARC añadirá cabeceras DMARC en el mensaje entregado al buzón o a tu servidor IMAP/POP. Por ejemplo:
+Si se desea forzar un nuevo intento de entrega de los correos en cola, se puede utilizar:
 
 ```
-Authentication-Results: mail.midominio.org;
-    dmarc=pass (p=quarantine dis=none) header.from=example.org
+postqueue -f
 ```
 
-Este tipo de cabecera indica que:
+Este comando ordena a Postfix que reintente inmediatamente el envío de todos los mensajes pendientes.
 
-* se aplicó la política DMARC,
-* y el resultado de la verificación. 
+### Eliminación de mensajes de la cola
 
-### Notas importantes
+En situaciones excepcionales, un administrador puede eliminar mensajes de la cola de correo, por ejemplo cuando existen correos atascados, mensajes no deseados o errores persistentes que impiden su entrega. Esta operación debe realizarse con **precaución**, ya que implica la **pérdida definitiva del mensaje**.
 
-* **OpenDMARC depende de SPF y DKIM**: no puede verificar DMARC a menos que ya se estén evaluando SPF y DKIM, porque DMARC *combina* esos resultados para tomar una decisión.
-* **El rechazo automático de correos fallidos (RejectFailures)** no se recomienda sin pruebas, pues puede bloquear correos legítimos mal configurados. Es mejor empezar con `false` y revisar logs o cabeceras.
-* El servicio también puede generar **informes DMARC** (opcional) si lo conectas a una base de datos o scripts de reporte (avanzado, no obligatorio).
+Antes de eliminar mensajes, es recomendable consultar el contenido de la cola para identificar qué correos están pendientes. Para eliminar **un mensaje concreto** de la cola, se utiliza su identificador (ID):
 
+```
+postsuper -d ID_DEL_MENSAJE
+```
 
-## Otras técnicas complementarias
+Si se desea eliminar **todos los mensajes de la cola**, se puede ejecutar:
+```
+postsuper -d ALL
+```
 
-Además de SPF, DKIM y DMARC, existen otros mecanismos que ayudan a reducir el spam:
+También es posible eliminar únicamente los mensajes **diferidos** (pendientes por errores temporales):
 
-### SMTPd restrictions
+```
+postsuper -d ALL deferred
+```
 
-Postfix permite definir **restricciones SMTP** que se aplican durante la comunicación SMTP y permiten controlar quién puede enviar correos al servidor y en qué condiciones. Algunas de las directivas más habituales son:
-
-- `smtpd_helo_restrictions`
-- `smtpd_client_restrictions`
-- `smtpd_relay_restrictions`
-- `smtpd_recipient_restrictions`
-
-En este curso no se profundiza en su configuración, pero es importante conocer su existencia.
-
-### Listas grises (Greylisting)
-
-Las **listas grises** (*greylisting*) consisten en rechazar temporalmente el primer intento de entrega de un correo procedente de un servidor desconocido. Los servidores legítimos volverán a intentar la entrega pasado un tiempo, mientras que muchos servidores de spam no lo hacen.
-
-Esta técnica permite reducir el spam sin analizar el contenido del mensaje, aunque introduce un pequeño retraso en la entrega de correos legítimos.
-
-:::caution[Práctica 1/2]
-Ejercicio 2: Recibir correos
-:::
+La gestión de la cola es una tarea habitual en la administración de servidores de correo y resulta fundamental para **diagnosticar y resolver problemas de entrega**, ya que la cola suele ser un síntoma de un problema de configuración o de conectividad con otros servidores.
