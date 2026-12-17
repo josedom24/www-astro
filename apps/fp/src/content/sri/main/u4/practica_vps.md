@@ -194,7 +194,7 @@ Instala un cliente **webmail** que use IMAP (puedes usar docker). Algunas opcion
 3. Muestra cómo has instalado el webmail y haz una prueba de recepción con él.
 :::
 
-## Caso 5: Envío de correo desde un cliente (submission)
+## Caso 5: Envío de correo desde un cliente
 
 El puerto **25/tcp** es solo para la comunicación entre servidores. Los clientes envían por el servicio de **submission**, donde Postfix actúa como *Mail Submission Agent* (MSA): autentica al usuario y entrega el correo.
 
@@ -274,12 +274,37 @@ El script lo encontramos en el repositorio [check_ssl_expiry](https://github.com
 2. Captura de pantalla el correo que has recibido indicando las urls de tus páginas web en la vps. Si es necesario modifica la variable `THRESHOLDS` para ajustar los periodos.
 :::	
 
-### Parte optativa
+## Caso 7: Sistema antispam
 
-* Configura un sistema **antispam**.
-* Si tu VPS tiene más de 1 GB de RAM, instala un **antivirus**.
+En la presentación vimos que, además de comprobar SPF y DKIM, un servidor de correo puede **puntuar cada mensaje** con un sistema antispam que se integra con Postfix como *milter*, en nuestro caso **Rspamd**, un sistema moderno y ligero que se integra con Postfix como *milter*. Instálalo y configúralo en tu VPS. **En esta práctica no tienes una guía paso a paso: tienes que buscar la información** en la documentación de Rspamd.
 
-:::tip[Entrega de la parte optativa]
-1. Usando el ejemplo de correo de spam que hemos visto en clase, mándatelo y demuestra que tu servidor lo ha marcado como spam.
-2. Usando el ejemplo de correo con virus que hemos visto en clase, mándatelo y demuestra que tu servidor lo ha detectado.
+Rspamd también comprueba por su cuenta SPF, DKIM y DMARC, así que parte de lo que configuraste en el Caso 3 se solapa con él. Fíjate en cómo aparecen esos resultados en sus cabeceras.
+
+Debes conseguir lo siguiente:
+
+* Que Postfix pase los correos recibidos por Rspamd, y que este los analice y añada sus cabeceras (por ejemplo, `X-Spamd-Result`).
+* Que los correos considerados **spam** no se rechacen ni se mezclen con el resto, sino que se entreguen en la carpeta **Spam** (`Junk`) del buzón del usuario, de forma que se vean desde el cliente de correo y desde el webmail. Pista: Dovecot puede mover los mensajes según una cabecera con **Sieve**.
+
+Para probarlo no hace falta buscar spam real: existe un estándar, el test **GTUBE** (*Generic Test for Unsolicited Bulk Email*), una cadena que los antispam reconocen siempre como spam. Envía a un usuario de tu servidor un correo cuyo cuerpo sea exactamente esta línea:
+
+```
+XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X
+```
+
+Por ejemplo, desde el servidor:
+
+```
+echo 'XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X' | mail -s "Prueba GTUBE" usuario@midominio.algo
+```
+
+Comprueba también que un correo normal sigue llegando a la bandeja de entrada.
+
+:::note[¿Y el antivirus?]
+No instalaremos un antivirus (por ejemplo ClamAV): consume mucha memoria y nuestros VPS tienen pocos recursos.
+:::
+
+:::tip[¿Qué tienes que entregar?]
+1. Explica cómo has integrado Rspamd con Postfix. Muestra los cambios en la configuración de Postfix, de Rspamd y de Dovecot.
+2. Envía el correo de prueba GTUBE y muestra el log donde se ve que se ha detectado como spam, sus cabeceras con la puntuación y una captura de que está en la carpeta de spam, desde el cliente de correo o el webmail.
+3. Muestra que un correo normal llega a la bandeja de entrada.
 :::
